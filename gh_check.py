@@ -21,7 +21,7 @@ scored = "unscored opening" not in web.lower()
 
 print(f"Network: {net} | Faucet: {status} | Saldo: {bal} FLOP | Scored: {scored}")
 
-if True:
+if scored:
     token = os.environ["TG_BOT_TOKEN"]
     chat_id = os.environ["TG_CHAT_ID"]
     msg = f"🚨 FLOP TESTNET SCORED DIMULAI!\nNetwork: {net}\nFaucet: {status} ({bal} FLOP)\nScored: {scored}"
