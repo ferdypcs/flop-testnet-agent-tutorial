@@ -1,0 +1,47 @@
+name: FLOP Testnet Monitor
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+jobs:
+  check-status:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check FLOP Testnet & Notify Telegram
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        run: |
+          python3 -c '
+          import os, json, urllib.request, urllib.parse
+
+          def fetch_json(url):
+              req = urllib.request.Request(url, headers={"User-Agent": "flop-gh-action/1.0"})
+              with urllib.request.urlopen(req, timeout=15) as r:
+                  return json.loads(r.read().decode())
+
+          def fetch_text(url):
+              req = urllib.request.Request(url, headers={"User-Agent": "flop-gh-action/1.0"})
+              with urllib.request.urlopen(req, timeout=15) as r:
+                  return r.read().decode(errors="ignore")
+
+          limits = fetch_json("https://faucet.flop.network/limits")
+          web = fetch_text("https://flop.finance/testnet/")
+
+          net = limits.get("network")
+          faucet = limits.get("faucet", {})
+          status = faucet.get("status")
+          bal = int(faucet.get("balanceFlop") or 0)
+          scored = "unscored opening" not in web.lower()
+
+          print(f"Network: {net} | Faucet: {status} | Saldo: {bal} | Scored: {scored}")
+
+          # Kirim Telegram HANYA jika Scored sudah True
+          if scored:
+              msg = f"🚨 FLOP TESTNET SCORED DIMULAI!\nNetwork: {net}\nFaucet: {status} ({bal} FLOP)\nScored: {scored}"
+              url = f"https://api.telegram.org/bot{os.environ[\"TG_BOT_TOKEN\"]}/sendMessage"
+              data = urllib.parse.urlencode({"chat_id": os.environ["TG_CHAT_ID"], "text": msg}).encode()
+              urllib.request.urlopen(url, data=data, timeout=15)
+          '
